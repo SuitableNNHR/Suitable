@@ -12,25 +12,25 @@ import { Ionicons } from "@expo/vector-icons";
 import BottomNavigation from "../components/BottomNavigation";
 export default function ActivitiesScreen ({ navigation }) {
   <View style={{ flex: 1 }}>
-  const [activities, setActivities] = useState([]);
+  const [events, setEvents] = useState([]);
   const [search, setSearch] = useState("");
   const [favorites, setFavorites] = useState([]);
   useEffect(() => {
-	loadActivities();
+	loadEvents();
   }, []);
-  const loadActivities = async () => {
+  const loadEvents = async () => {
 	const { data } = await supabase
-  	.from("activities")
+  	.from("events")
   	.select("*")
   	.order("event_date");
-	setActivities(data || []);
+	setEvents(data || []);
   };
-  const toggleFavorite = async (activityId) => {
-	const exists = favorites.includes(activityId);
+  const toggleFavorite = async (event_id) => {
+	const exists = favorites.includes(event_id);
 	if (exists) {
-  	setFavorites(favorites.filter((id) => id !== activityId));
+  	setFavorites(favorites.filter((id) => id !== event_id));
 	} else {
-  	setFavorites([...favorites, activityId]);
+  	setFavorites([...favorites, event_id]);
 	}
   };
   const filteredActivities = activities.filter((activity) =>

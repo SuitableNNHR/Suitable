@@ -20,7 +20,7 @@ export default function DashboardPageScreen ({ navigation }) {
   }, []);
   const fetchDashboardData = async () => {
 	const { data: upcoming } = await supabase
-  	.from("activities")
+  	.from("events")
   	.select("")
   	.gte("event_date", new Date().toISOString())
   	.order("event_date", { ascending: true })
@@ -46,14 +46,14 @@ export default function DashboardPageScreen ({ navigation }) {
     	<Text style={styles.sectionTitle}>My Organizations</Text>
     	{organizations.map((org) => (
       	<TouchableOpacity
-        	key={org.id}
+        	key={organization_id}
         	onPress={() =>
-          	navigation.navigate("OrganizationDetails", {
-            	organizationId: org.id,
+          	navigation.navigate("organizations", {
+            	organizations: organization_id,
           	})
         	}
       	>
-        	<Text style={styles.link}>{org.name}</Text>
+        	<Text style={styles.link}>{name}</Text>
       	</TouchableOpacity>
     	))}
   	</View>
@@ -68,15 +68,15 @@ export default function DashboardPageScreen ({ navigation }) {
     	<Text style={styles.sectionTitle}>Upcoming Activities</Text>
     	{events.map((event) => (
       	<TouchableOpacity
-        	key={event.id}
+        	key={event_id}
         	onPress={() =>
           	navigation.navigate("ActivityDetails", {
-            	activityId: event.id,
+            	events: event_id,
           	})
         	}
       	>
         	<Text style={styles.link}>
-          	{event.title} -{" "}
+          	{event_name} -{" "}
           	{new Date(event.event_date).toLocaleDateString()}
         	</Text>
       	</TouchableOpacity>
@@ -93,14 +93,14 @@ export default function DashboardPageScreen ({ navigation }) {
     	<View style={styles.actions}>
       	<TouchableOpacity
         	style={styles.actionBtn}
-        	onPress={() => navigation.navigate("Activities")}
+        	onPress={() => navigation.navigate("Activity")}
       	>
         	<Ionicons name="calendar" size={24} />
         	<Text>Events</Text>
       	</TouchableOpacity>
       	<TouchableOpacity
         	style={styles.actionBtn}
-        	onPress={() => navigation.navigate("QRScanner")}
+        	onPress={() => navigation.navigate("qrscanner")}
       	>
         	<Ionicons name="qr-code" size={24} />
         	<Text>Scan QR</Text>

@@ -13,18 +13,18 @@ import { supabase } from "../services/supabase";
 import BottomNavigation from "../components/BottomNavigation";
 export default function ActivityDetailsScreen ({ route }) {
   <View style={{ flex: 1 }}>
-  const { activityId } = route.params;
-  const [activity, setActivity] = useState(null);
+  const { event_id } = route.params;
+  const [events, setEvents] = useState(null);
   useEffect(() => {
 	loadActivity();
   }, []);
   const loadActivity = async () => {
 	const { data } = await supabase
-  	.from("activities")
+  	.from("events")
   	.select("*")
-  	.eq("id", activityId)
+  	.eq("id", event_id)
   	.single();
-	setActivity(data);
+	setEvents(event_data);
   };
   const registerForEvent = async () => {
 	const {
