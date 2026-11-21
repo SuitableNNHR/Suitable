@@ -7,6 +7,9 @@ import { supabase } from '../lib/supabase';
 function LoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
+  const [emailAuth, setEmailAuth] = useState('');
+  const [emailUrl, setEmailUrl] = useState('');
+  const [emailKey, setEmailKey] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -23,7 +26,7 @@ function LoginPage() {
   	if (error) {
     	throw error;
   	}
-  	navigate('/dashboard');
+  	navigate('/DashBoardPage');
 	} catch (err) {
   	setError(err.message || 'Login failed');
 	} finally {
@@ -135,7 +138,7 @@ function LoginPage() {
     	</button>
     	<p className="auth-switch">
       	New to Suitable?{' '}
-      	<Link to="/register">
+      	<Link to="/RegisterPage">
         	Create an account
       	</Link>
     	</p>
