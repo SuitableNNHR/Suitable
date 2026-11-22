@@ -1,50 +1,66 @@
 // components/BottomNavigation.jsx
 // Add imports
-import { View, TouchableOpacity, Text } from "react-native";
-import { router, usePathname } from "expo-router";
-export default function BottomNavigation() {
+import React from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { router, usePathname } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+
+function BottomNavigation() {
   const pathname = usePathname();
-  const Nav = ({ label, icon, route }) => {
-	const active = pathname === route;
-	return (
-  	<TouchableOpacity
-    	style={{ alignItems: "center" }}
-    	onPress={() => router.push(route)}
-  	>
-    	<Text
-      	style={{
-        	fontSize: 24,
-        	color: active ? "#FFCC00" : "#FFF",
-      	}}
-    	>
-      	{icon}
-    	</Text>
-    	<Text
-      	style={{
-        	color: active ? "#FFCC00" : "#FFF",
-        	fontSize: 12,
-      	}}
-    	>
-      	{label}
-    	</Text>
-  	</TouchableOpacity>
-	);
+
+  const NavItem = ({ label, iconName, route }) => {
+    const active = pathname === route;
+    const color = active ? '#FFCC00' : '#FFFFFF';
+
+    return (
+      <TouchableOpacity
+        style={styles.navItem}
+        onPress={() => {
+          if (pathname !== route) {
+            router.push(route);
+          }
+        }}
+      >
+        <Ionicons name={iconName} size={22} color={color} />
+        <Text style={[styles.label, { color }]}>{label}</Text>
+      </TouchableOpacity>
+    );
   };
+
   return (
-	<View
-  	style={{
-    	height: 70,
-    	flexDirection: "row",
-    	justifyContent: "space-around",
-    	alignItems: "center",
-    	backgroundColor: "#111827",
-  	}}
-	>
-  	<Nav label="Home" icon="⌂" route="/dashboard" />
-  	<Nav label="Activities" icon="☷" route="/activities" />
-  	<Nav label="QR" icon="▦" route="/qr-scanner" />
-  	<Nav label="Notifications" icon="♧" route="/notifications" />
-  	<Nav label="Profile" icon="♙" route="/profile" />
-	</View>
+    <View style={styles.bar}>
+      <NavItem label="Home" iconName="home-outline" route="/dashboard" />
+      <NavItem label="Activities" iconName="calendar-outline" route="/activity" />
+      <NavItem label="QR" iconName="qr-code-outline" route="/qrscanner" />
+      <NavItem
+        label="Notifications"
+        iconName="notifications-outline"
+        route="/notifications"
+      />
+      <NavItem label="Profile" iconName="person-outline" route="/profile" />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  bar: {
+    height: 70,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    backgroundColor: '#111827',
+    borderTopWidth: 1,
+    borderTopColor: '#1F2937',
+  },
+  navItem: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+});
+
+export default BottomNavigation;

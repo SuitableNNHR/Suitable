@@ -1,0 +1,41 @@
+# sync_ksu_data.py (Run locally in PyCharm terminal)
+# pip install supabase curl_cffi
+import os
+from datetime import date
+from curl_cffi import requests
+from supabase import create_client
+
+SUPABASE_URL = os.environ["EXPO_PUBLIC_SUPABASE_URL"]
+SUPABASE_SERVICE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]  # from Supabase Settings -> API
+supabase = create_client(SUPABASE_URL, SUPABASE_SERVICE_KEY)
+
+today = date.today()
+
+# 1. Fetch Nutrislice menu (impersonates Chrome TLS fingerprint to bypass Cloudflare 403)
+nutrislice_url = (
+    f"https://nutrislice.com"
+    f"the-commons/menu-type/lunch/{today.year}/{today.month:02d}/{today.day:02d}/"
+)
+res = requests.get(nutrislice_url, impersonate="chrome120")
+if res.status_code == 200:
+    data = res.json()
+    for day in data.get("days", []):
+        if day.get("date") == str(today):
+            for item in day.get("menu_items", []):
+                food = item.get("food")
+                if food:
+                    supabase.table("menu_items").upsert(
+                        {
+                            "external_id": f"ns-{food['id']}",
+                            "dining_hall_id": 1,  # ID of The Commons in dining_halls
+                            "item_name": food["name"],
+                            "description": food.get("description") or "",
+                            "category": item.get("station_name") or "Entree",
+                            "is_available": True,
+                            "menu_date": str(today),
+                        },
+                        on_conflict="external_id",
+                    ).execute()
+    print("Synced Nutrislice menu!")
+else:
+    print("Nutrislice status:", res.status_code)
