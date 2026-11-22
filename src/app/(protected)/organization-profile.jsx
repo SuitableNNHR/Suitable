@@ -1,3 +1,4 @@
+// fix indentation and syntax
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -25,438 +26,496 @@ function getInitials(name = '') {
 
 function OrganizationProfile() {
   const { id } = useLocalSearchParams();
+  const orgId = Number(id);
+
   const [loading, setLoading] = useState(true);
   const [org, setOrg] = useState(null);
+  const [memberships, setMemberships] = useState([]);
   const [orgEvents, setOrgEvents] = useState([]);
-  const [memberCount, setMemberCount] = useState(0);
-  const [membership, setMembership] = useState(null);
-  const [dbUserId, setDbUserId] = useState(null);
+  const [updates, setUpdates] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
   const [tab, setTab] = useState('About');
 
+  // Officer Panel states
+  const [showOfficerPanel, setShowOfficerPanel] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editDesc, setEditDesc] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+
+  // Announcement + up to 5 media/resource links
+  const [postTitle, setPostTitle] = useState('');
+  const [postContent, setPostContent] = useState('');
+  const [mediaInputs, setMediaInputs] = useState(['']);
+
+  // Custom role input per member
+  const [customRoles, setCustomRoles] = useState({});
+
+  const notify = (msg) =>
+    Platform.OS === 'web' ? window.alert(msg) : Alert.alert('Organization', msg);
+
   useEffect(() => {
-    if (id) {
-      loadOrganization();
-    }
-  }, [id]);
+    if (orgId) loadAll();
+  }, [orgId]);
 
-  const loadOrganization = async () => {
+  const loadAll = async () => {
     setLoading(true);
-    const orgId = Number(id);
+    const { data: { user } } = await supabase.auth.getUser();
+    const { data: userRow } = await supabase
+      .from('users')
+      .select('user_id, first_name, last_name, email, role')
+      .eq('email', user?.email)
+      .single();
 
-    // 1. Load organization details, member count, and upcoming events
+    setCurrentUser(userRow || null);
+
     const today = new Date().toISOString().split('T');
-
-    const [orgRes, countRes, eventsRes] = await Promise.all([
-      supabase
-        .from('organizations')
-        .select('organization_id, name, description, contact_email, created_at')
-        .eq('organization_id', orgId)
-        .single(),
-
+    const [orgRes, memRes, evRes, updRes] = await Promise.all([
+      supabase.from('organizations').select('*').eq('organization_id', orgId).single(),
       supabase
         .from('memberships')
-        .select('membership_id', { count: 'exact', head: true })
-        .eq('organization_id', orgId),
-
+        .select('membership_id, user_id, position, status, users(first_name, last_name, email)')
+        .eq('organization_id', orgId)
+        .order('membership_id', { ascending: true }),
       supabase
         .from('events')
         .select('event_id, event_name, event_date, event_time, location')
         .eq('organization_id', orgId)
         .gte('event_date', today)
         .order('event_date', { ascending: true }),
+      supabase
+        .from('organization_updates')
+        .select('update_id, title, content, media_urls, created_at')
+        .eq('organization_id', orgId)
+        .order('created_at', { ascending: false }),
     ]);
 
-    setOrg(orgRes.data || null);
-    setMemberCount(countRes.count || 0);
-    setOrgEvents(eventsRes.data || []);
-
-    // 2. Check current user's membership status
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (user?.email) {
-      const { data: userRow } = await supabase
-        .from('users')
-        .select('user_id')
-        .eq('email', user.email)
-        .single();
-
-      if (userRow?.user_id) {
-        setDbUserId(userRow.user_id);
-
-        const { data: memRow } = await supabase
-          .from('memberships')
-          .select('membership_id, position')
-          .eq('user_id', userRow.user_id)
-          .eq('organization_id', orgId)
-          .maybeSingle();
-
-        setMembership(memRow || null);
-      }
+    if (orgRes.data) {
+      setOrg(orgRes.data);
+      setEditName(orgRes.data.name || '');
+      setEditDesc(orgRes.data.description || '');
+      setEditEmail(orgRes.data.contact_email || '');
     }
-
+    setMemberships(memRes.data || []);
+    setOrgEvents(evRes.data || []);
+    setUpdates(updRes.data || []);
     setLoading(false);
   };
 
-  const handleToggleJoin = async () => {
-    if (!dbUserId || !org) return;
+  const myMembership = memberships.find((m) => m.user_id === currentUser?.user_id);
+  const isOfficerOrAdmin =
+    currentUser?.role === 'admin' ||
+    (myMembership?.status === 'approved' && myMembership?.position !== 'Member');
 
-    if (membership) {
-      await supabase
-        .from('memberships')
-        .delete()
-        .eq('membership_id', membership.membership_id);
+  const approvedMembers = memberships.filter((m) => m.status === 'approved');
+  const pendingRequests = memberships.filter((m) => m.status === 'pending');
 
-      setMembership(null);
-      setMemberCount((prev) => Math.max(0, prev - 1));
+  // Student: Request Membership / Leave
+  const handleMembershipAction = async () => {
+    if (!currentUser) return;
+    if (myMembership) {
+      await supabase.from('memberships').delete().eq('membership_id', myMembership.membership_id);
+      notify(myMembership.status === 'pending' ? 'Request cancelled.' : 'You left the organization.');
     } else {
-      const { data: newMem } = await supabase
-        .from('memberships')
-        .insert({
-          user_id: dbUserId,
-          organization_id: org.organization_id,
-          position: 'Member',
-        })
-        .select('membership_id, position')
-        .single();
-
-      if (newMem) {
-        setMembership(newMem);
-        setMemberCount((prev) => prev + 1);
-      }
+      await supabase.from('memberships').insert({
+        user_id: currentUser.user_id,
+        organization_id: orgId,
+        position: 'Member',
+        status: 'pending',
+      });
+      notify('Membership request sent to organization officers!');
     }
+    loadAll();
+  };
+
+  // Officer: Save Organization Info
+  const handleSaveOrgInfo = async () => {
+    if (!editName.trim()) return notify('Organization name cannot be empty.');
+    const { error } = await supabase
+      .from('organizations')
+      .update({
+        name: editName.trim(),
+        description: editDesc.trim(),
+        contact_email: editEmail.trim(),
+      })
+      .eq('organization_id', orgId);
+
+    if (error) return notify(error.message);
+    notify('Organization details updated!');
+    loadAll();
+  };
+
+  // Officer: Add media field (Max 5)
+  const addMediaField = () => {
+    if (mediaInputs.length >= 5) return notify('Maximum 5 media/resource links allowed.');
+    setMediaInputs([...mediaInputs, '']);
+  };
+
+  const updateMediaField = (idx, val) => {
+    const copy = [...mediaInputs];
+    copy[idx] = val;
+    setMediaInputs(copy);
+  };
+
+  const removeMediaField = (idx) => {
+    const copy = mediaInputs.filter((_, i) => i !== idx);
+    setMediaInputs(copy.length ? copy : ['']);
+  };
+
+  // Officer: Publish Announcement / Update
+  const handlePublishUpdate = async () => {
+    if (!postTitle.trim() || !postContent.trim()) {
+      return notify('Enter both an announcement title and message.');
+    }
+    const cleanMedia = mediaInputs.map((u) => u.trim()).filter(Boolean).slice(0, 5);
+
+    const { error } = await supabase.from('organization_updates').insert({
+      organization_id: orgId,
+      author_user_id: currentUser.user_id,
+      title: postTitle.trim(),
+      content: postContent.trim(),
+      media_urls: cleanMedia,
+    });
+
+    if (error) return notify(error.message);
+    setPostTitle('');
+    setPostContent('');
+    setMediaInputs(['']);
+    notify('Announcement published!');
+    loadAll();
+  };
+
+  // Officer: Approve / Decline / Assign Position
+  const handleApproveMember = async (membershipId) => {
+    await supabase.from('memberships').update({ status: 'approved' }).eq('membership_id', membershipId);
+    loadAll();
+  };
+
+  const handleRemoveMember = async (membershipId) => {
+    await supabase.from('memberships').delete().eq('membership_id', membershipId);
+    loadAll();
+  };
+
+  const handleAssignPosition = async (membershipId, newPosition) => {
+    if (!newPosition?.trim()) return;
+    await supabase
+      .from('memberships')
+      .update({ position: newPosition.trim(), status: 'approved' })
+      .eq('membership_id', membershipId);
+    notify(`Updated position to ${newPosition.trim()}.`);
+    loadAll();
   };
 
   if (loading) {
     return (
-      <View style={styles.loaderContainer}>
+      <View style={styles.loader}>
         <ActivityIndicator size="large" color="#FDBB30" />
       </View>
     );
   }
 
-  if (!org) {
-    return (
-      <SafeAreaView style={styles.screen}>
-        <View style={styles.centerBox}>
-          <Text style={styles.emptyText}>Organization not found.</Text>
-          <TouchableOpacity onPress={() => router.back()} style={styles.joinButton}>
-            <Text style={styles.joinText}>Go Back</Text>
-          </TouchableOpacity>
-        </View>
-        <BottomNavigation />
-      </SafeAreaView>
-    );
-  }
+  if (!org) return null;
 
   return (
     <SafeAreaView style={styles.screen}>
-      {/* Top Bar */}
-      <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={24} color="#111827" />
-        </TouchableOpacity>
+      <AppHeader
+        title="Organization Profile"
+        subtitle={isOfficerOrAdmin ? `Officer Access (${myMembership?.position || 'Admin'})` : 'Student View'}
+      />
 
-        <Text style={styles.topTitle}>Organization Profile</Text>
-        <View style={{ width: 24 }} />
-      </View>
-
-      <ScrollView>
+      <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
         {/* Banner */}
         <View style={styles.banner}>
           <Text style={styles.bannerText}>{org.name}</Text>
         </View>
 
-        {/* Logo + Name */}
+        {/* Logo + Header Info */}
         <View style={styles.profileSection}>
           <View style={styles.logo}>
             <Text style={styles.logoText}>{getInitials(org.name)}</Text>
           </View>
-
           <View style={styles.nameArea}>
             <Text style={styles.name}>{org.name}</Text>
             <Text style={styles.tagline}>
-              {membership
-                ? `Member • Role: ${membership.position}`
-                : 'Kennesaw State University Organization'}
+              {approvedMembers.length} Members
+              {myMembership ? ` • Your Status: ${myMembership.position} (${myMembership.status})` : ''}
             </Text>
           </View>
         </View>
 
-        {/* Join / Leave Action */}
+        {/* Action Buttons */}
         <View style={styles.buttons}>
           <TouchableOpacity
-            style={[styles.joinButton, membership && styles.leaveButton]}
-            onPress={handleToggleJoin}
+            style={[
+              styles.joinButton,
+              myMembership?.status === 'approved' && styles.leaveButton,
+              myMembership?.status === 'pending' && styles.pendingButton,
+            ]}
+            onPress={handleMembershipAction}
           >
             <Text
-              style={[styles.joinText, membership && styles.leaveText]}
+              style={[
+                styles.joinText,
+                myMembership?.status === 'approved' && styles.leaveText,
+              ]}
             >
-              {membership ? 'Leave Organization' : 'Join Organization'}
+              {!myMembership
+                ? 'Request Membership'
+                : myMembership.status === 'pending'
+                ? 'Pending Approval (Tap to Cancel)'
+                : 'Leave Organization'}
             </Text>
           </TouchableOpacity>
-        </View>
 
-        {/* Tabs */}
-        <View style={styles.tabs}>
-          {['About', 'Upcoming Events'].map((item) => (
+          {isOfficerOrAdmin && (
             <TouchableOpacity
-              key={item}
-              style={[styles.tab, tab === item && styles.activeTab]}
-              onPress={() => setTab(item)}
+              style={styles.officerToggleBtn}
+              onPress={() => setShowOfficerPanel(!showOfficerPanel)}
             >
-              <Text
-                style={[styles.tabText, tab === item && styles.activeTabText]}
-              >
-                {item}
+              <Ionicons name="settings-outline" size={18} color="#FDBB30" />
+              <Text style={styles.officerToggleText}>
+                {showOfficerPanel ? 'Hide Officer Management Panel' : 'Open Officer Management Panel'}
               </Text>
             </TouchableOpacity>
-          ))}
+          )}
         </View>
 
-        {/* About Tab */}
-        {tab === 'About' && (
-          <View style={styles.about}>
-            <Text style={styles.description}>
-              {org.description || 'No description available for this organization.'}
-            </Text>
+        {/* INLINE OFFICER MANAGEMENT PANEL */}
+        {isOfficerOrAdmin && showOfficerPanel && (
+          <View style={styles.officerPanel}>
+            <Text style={styles.panelHeader}>Officer Management Panel</Text>
 
-            <View style={styles.infoRow}>
-              <Ionicons name="people-outline" size={18} color="#374151" />
-              <Text style={styles.info}>
-                {memberCount} {memberCount === 1 ? 'member' : 'members'}
-              </Text>
-            </View>
+            {/* Quick Create Org Event */}
+            <Pressable
+              style={styles.createEventBtn}
+              onPress={() => router.push({ pathname: '/event-form', params: { orgId } })}
+            >
+              <Ionicons name="add-circle" size={20} color="#17233C" />
 
-            <View style={styles.infoRow}>
-              <Ionicons name="school-outline" size={18} color="#374151" />
-              <Text style={styles.info}>Kennesaw State University</Text>
-            </View>
+            {/* A. Edit Organization Info */}
+            <TextInput
+              style={[styles.input, { height: 75, textAlignVertical: 'top', paddingTop: 8 }]}
+              value={editDesc}
+              onChangeText={setEditDesc}
+              placeholder="Organization Description"
+              multiline
+            />
 
-            {org.contact_email ? (
-              <View style={styles.infoRow}>
-                <Ionicons name="mail-outline" size={18} color="#374151" />
-                <Text style={styles.info}>{org.contact_email}</Text>
-              </View>
-            ) : null}
-          </View>
-        )}
+            {/* B. Post Announcement + Up to 5 Media/Resources */}
+            <TextInput
+              style={[styles.input, { height: 75, textAlignVertical: 'top', paddingTop: 8 }]}
+              value={postContent}
+              onChangeText={setPostContent}
+            placeholder="Announcement message or update..."
+            multiline
+            />
+            {mediaInputs.map((urlVal, idx) => (
 
-        {/* Upcoming Events Tab */}
-        {tab === 'Upcoming Events' && (
-          <View style={styles.about}>
-            <Text style={styles.sectionTitle}>Upcoming Events</Text>
-            {orgEvents.length === 0 ? (
-              <Text style={styles.description}>
-                No upcoming events scheduled for this organization.
-              </Text>
-            ) : (
-              orgEvents.map((ev) => (
-                <TouchableOpacity
-                  key={ev.event_id}
-                  style={styles.eventCard}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/activity-details',
-                      params: { id: ev.event_id },
-                    })
-                  }
-                >
-                  <Text style={styles.eventName}>{ev.event_name}</Text>
-                  <Text style={styles.eventMeta}>
-                    {ev.event_date}
-                    {ev.event_time ? ` at ${ev.event_time.slice(0, 5)}` : ''}
-                    {ev.location ? ` • ${ev.location}` : ''}
-                  </Text>
-                </TouchableOpacity>
-              ))
+            <TextInput
+            style={[styles.input, { flex: 1, marginBottom: 0 }]}
+            value={urlVal}
+            onChangeText={(t) => updateMediaField(idx, t)}
+            placeholder={Media / Resource URL #${idx + 1} (image, flyer, form)}
+            autoCapitalize="none"
+            />
+            <TouchableOpacity onPress={() => removeMediaField(idx)} style={styles.removeMediaBtn}>
+
+
+
+            ))}
+            {mediaInputs.length < 5 && (
             )}
-          </View>
-        )}
-      </ScrollView>
+            {/* C. Review Pending Membership Requests */}
+            {pendingRequests.length === 0 ? (
+            ) : (
+            pendingRequests.map((req) => (
+            <Pressable style={styles.approveBtn} onPress={() => handleApproveMember(req.membership_id)}>
+            <Pressable style={styles.declineBtn} onPress={() => handleRemoveMember(req.membership_id)}>
+            ))
+            )}
+            {/* D. Manage Members & Assign Positions */}
+            {approvedMembers.map((mem) => (
+            {['President', 'Vice President', 'Secretary', 'Member'].map((pos) => (
+            <Pressable
+            key={pos}
+            style={[styles.roleChip, mem.position === pos && styles.activeRoleChip]}
+            onPress={() => handleAssignPosition(mem.membership_id, pos)}
+            >
+            ))}
+            <TextInput
+            style={[styles.input, { flex: 1, marginBottom: 0, height: 38 }]}
+            placeholder="Custom role (e.g. Event Chair)"
+            value={customRoles[mem.membership_id] || ''}
+            onChangeText={(txt) =>
+            setCustomRoles((prev) => ({ ...prev, [mem.membership_id]: txt }))
+            }
+            />
+            <Pressable
+            style={styles.setRoleBtn}
+            onPress={() =>
+            handleAssignPosition(mem.membership_id, customRoles[mem.membership_id])
+            }
+            >
+            ))}
 
-      <BottomNavigation />
-    </SafeAreaView>
-  );
-}
+            )}
+            {/* Public Tabs */}
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  loaderContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  centerBox: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  emptyText: {
-    fontSize: 16,
-    color: '#6B7280',
-    marginBottom: 14,
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-    backgroundColor: '#FFFFFF',
-  },
-  backBtn: {
-    padding: 4,
-  },
-  topTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#111827',
-  },
-  banner: {
-    height: 110,
-    backgroundColor: '#17233C',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-  },
-  bannerText: {
-    color: '#FDBB30',
-    fontSize: 20,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  profileSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    marginTop: -22,
-  },
-  logo: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#FDBB30',
-    borderWidth: 3,
-    borderColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 14,
-  },
-  logoText: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#111827',
-  },
-  nameArea: {
-    flex: 1,
-    paddingTop: 24,
-  },
-  name: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#111827',
-  },
-  tagline: {
-    fontSize: 13,
-    color: '#6B7280',
-    marginTop: 2,
-  },
-  buttons: {
-    paddingHorizontal: 18,
-    marginTop: 16,
-    marginBottom: 12,
-  },
-  joinButton: {
-    backgroundColor: '#FDBB30',
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  leaveButton: {
-    backgroundColor: '#FEE2E2',
-  },
-  joinText: {
-    color: '#111827',
-    fontWeight: '700',
-    fontSize: 15,
-  },
-  leaveText: {
-    color: '#B91C1C',
-  },
-  tabs: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-    marginTop: 6,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  activeTab: {
-    borderBottomWidth: 3,
-    borderBottomColor: '#E31837',
-  },
-    tabText: {
-    fontSize: 14,
-    color: '#6B7280',
-    fontWeight: '600',
-  },
-  activeTabText: {
-    color: '#E31837',
-    fontWeight: '700',
-  },
-  about: {
-    padding: 18,
-  },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#111827',
-    marginBottom: 10,
-  },
-  description: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: '#374151',
-    marginBottom: 16,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 10,
-  },
-  info: {
-    fontSize: 14,
-    color: '#374151',
-  },
-  eventCard: {
-    backgroundColor: '#F9FAFB',
-    padding: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    marginBottom: 10,
-  },
-  eventName: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#111827',
-    marginBottom: 4,
-  },
-  eventMeta: {
-    fontSize: 13,
-    color: '#4B5563',
-  },
-});
+            {['About', 'Upcoming Events', 'Announcements'].map((item) => (
+            <TouchableOpacity
+            key={item}
+            style={[styles.tab, tab === item && styles.activeTab]}
+            onPress={() => setTab(item)}
+            >
+            ))}
+            {tab === 'About' && (
+            {org.contact_email ? ✉️ {org.contact_email} : null}
+
+            )}
+            {tab === 'Upcoming Events' && (
+
+            {orgEvents.length === 0 ? (
+            ) : (
+            orgEvents.map((ev) => (
+            <TouchableOpacity
+            key={ev.event_id}
+            style={styles.eventCard}
+            onPress={() =>
+            router.push({ pathname: '/activity-details', params: { id: ev.event_id } })
+            }
+            >
+            ))
+            )}
+
+            )}
+            {tab === 'Announcements' && (
+
+            {updates.length === 0 ? (
+            ) : (
+            updates.map((u) => (
+            {(u.media_urls || []).map((link, i) => (
+            <TouchableOpacity key={i} onPress={() => Linking.openURL(link)}>
+            ))}
+
+            ))
+            )}
+
+            )}
+            );
+            }
+            const styles = StyleSheet.create({
+            screen: { flex: 1, backgroundColor: '#FFFFFF' },
+            loader: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+            banner: { height: 100, backgroundColor: '#17233C', justifyContent: 'center', alignItems: 'center', padding: 16 },
+            bannerText: { color: '#FDBB30', fontSize: 20, fontWeight: '800', textAlign: 'center' },
+            profileSection: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, marginTop: -20 },
+            logo: {
+            width: 62,
+            height: 62,
+            borderRadius: 31,
+            backgroundColor: '#FDBB30',
+            borderWidth: 3,
+            borderColor: '#FFFFFF',
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginRight: 12,
+            },
+            logoText: { fontSize: 17, fontWeight: '800', color: '#17233C' },
+            nameArea: { flex: 1, paddingTop: 22 },
+            name: { fontSize: 19, fontWeight: '800', color: '#17233C' },
+            tagline: { fontSize: 12, color: '#6B7280', marginTop: 2 },
+            buttons: { paddingHorizontal: 18, marginTop: 14, gap: 10 },
+            joinButton: { backgroundColor: '#FDBB30', paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
+            pendingButton: { backgroundColor: '#FEF3C7' },
+            leaveButton: { backgroundColor: '#FEE2E2' },
+            joinText: { color: '#17233C', fontWeight: '800', fontSize: 14 },
+            leaveText: { color: '#B91C1C' },
+            officerToggleBtn: {
+            flexDirection: 'row',
+            backgroundColor: '#17233C',
+            paddingVertical: 12,
+            borderRadius: 10,
+            justifyContent: 'center',
+            alignItems: 'center',
+            gap: 8,
+            },
+            officerToggleText: { color: '#FDBB30', fontWeight: '700', fontSize: 14 },
+            officerPanel: {
+            margin: 16,
+            padding: 16,
+            backgroundColor: '#F9FAFB',
+            borderRadius: 14,
+            borderWidth: 2,
+            borderColor: '#17233C',
+            },
+            panelHeader: { fontSize: 18, fontWeight: '800', color: '#17233C', marginBottom: 12 },
+            panelSubheader: { fontSize: 14, fontWeight: '800', color: '#E31837', marginTop: 16, marginBottom: 8 },
+            createEventBtn: {
+            flexDirection: 'row',
+            backgroundColor: '#FDBB30',
+            padding: 12,
+            borderRadius: 10,
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            },
+            createEventBtnText: { color: '#17233C', fontWeight: '800', fontSize: 14 },
+            input: {
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#D1D5DB',
+            borderRadius: 8,
+            paddingHorizontal: 12,
+            height: 42,
+            marginBottom: 8,
+            fontSize: 14,
+            },
+            mediaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+            removeMediaBtn: { padding: 8 },
+            addMediaBtn: { alignSelf: 'flex-start', marginBottom: 10 },
+            addMediaText: { color: '#17233C', fontWeight: '700', fontSize: 13 },
+            navyBtn: { backgroundColor: '#17233C', paddingVertical: 11, borderRadius: 8, alignItems: 'center' },
+            navyBtnText: { color: '#FDBB30', fontWeight: '700', fontSize: 14 },
+            goldBtn: { backgroundColor: '#FDBB30', paddingVertical: 11, borderRadius: 8, alignItems: 'center' },
+            goldBtnText: { color: '#17233C', fontWeight: '800', fontSize: 14 },
+            mutedText: { fontSize: 13, color: '#6B7280', fontStyle: 'italic' },
+            memberCard: {
+            backgroundColor: '#FFFFFF',
+            padding: 12,
+            borderRadius: 10,
+            borderWidth: 1,
+            borderColor: '#E5E7EB',
+            marginBottom: 8,
+            },
+            memberName: { fontSize: 14, fontWeight: '700', color: '#111827', marginBottom: 8 },
+            memberActionRow: { flexDirection: 'row', gap: 8 },
+            approveBtn: { backgroundColor: '#15803D', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6 },
+            approveText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
+            declineBtn: { backgroundColor: '#FEE2E2', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6 },
+            declineText: { color: '#B91C1C', fontWeight: '700', fontSize: 12 },
+            presetRoleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
+            roleChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: '#F3F4F6' },
+            activeRoleChip: { backgroundColor: '#17233C' },
+            roleChipText: { fontSize: 11, fontWeight: '600', color: '#374151' },
+            activeRoleChipText: { color: '#FDBB30' },
+            customRoleRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+            setRoleBtn: { backgroundColor: '#E31837', paddingHorizontal: 14, height: 38, justifyContent: 'center', borderRadius: 8 },
+            setRoleText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
+            tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#E5E7EB', marginTop: 14 },
+            tab: { flex: 1, paddingVertical: 12, alignItems: 'center' },
+            activeTab: { borderBottomWidth: 3, borderBottomColor: '#E31837' },
+            tabText: { fontSize: 13, color: '#6B7280', fontWeight: '600' },
+            activeTabText: { color: '#E31837', fontWeight: '700' },
+            about: { padding: 18 },
+            description: { fontSize: 14, lineHeight: 21, color: '#374151', marginBottom: 12 },
+            info: { fontSize: 14, color: '#17233C', marginBottom: 6, fontWeight: '600' },
+            eventCard: { backgroundColor: '#F9FAFB', padding: 12, borderRadius: 10, borderWidth: 1, borderColor: '#E5E7EB', marginBottom: 8 },
+            eventTitle: { fontSize: 15, fontWeight: '700', color: '#17233C' },
+            eventMeta: { fontSize: 12, color: '#6B7280', marginTop: 2 },
+            updateCard: { backgroundColor: '#FFFBEB', padding: 14, borderRadius: 10, borderWidth: 1, borderColor: '#FDE68A', marginBottom: 10 },
+            updateTitle: { fontSize: 16, fontWeight: '800', color: '#17233C' },
+            updateDate: { fontSize: 11, color: '#6B7280', marginBottom: 6 },
+            mediaLink: { color: '#0066CC', fontSize: 13, fontWeight: '600', marginTop: 4 },
+            });
+
+
 export default OrganizationProfile;

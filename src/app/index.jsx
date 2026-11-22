@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Redirect } from 'expo-router';
 import { ActivityIndicator, Animated, Image, ImageBackground, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { supabase } from '../lib/supabase';
-//import ksuWebp from '../assets/ksu.webp';
 
 export default function Landing() {
   const [loading, setLoading] = useState(true);

@@ -21,6 +21,7 @@ function ActivityDetailsScreen() {
   const [activity, setActivity] = useState(null);
   const [isRegistered, setIsRegistered] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const canManageEvent = ...;
 
   const showMessage = (title, message) => {
     if (Platform.OS === 'web') {
@@ -165,6 +166,23 @@ function ActivityDetailsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <AppHeader
+        title="Event Details"
+        subtitle={activity.organizations?.name || 'Student-Hosted Event'}
+        rightElement={
+          canManageEvent ? (
+            <TouchableOpacity
+              style={{ backgroundColor: '#FDBB30', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 }}
+              onPress={() =>
+                router.push({ pathname: '/event-form', params: { id: activity.event_id } })
+              }
+            >
+              <Text style={{ color: '#17233C', fontWeight: '800', fontSize: 12 }}>Edit Event</Text>
+            </TouchableOpacity>
+          ) : null
+        }
+      />
+
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <TouchableOpacity onPress={() => router.back()} style={styles.topBack}>
           <Text style={styles.topBackText}>← Back</Text>
@@ -201,6 +219,57 @@ function ActivityDetailsScreen() {
             </Text>
           </>
         ) : null}
+
+        {canManageEvent && (
+          <View
+            style={{
+              marginTop: 20,
+              padding: 16,
+              backgroundColor: '#FFFBEB',
+              borderRadius: 12,
+              borderWidth: 2,
+              borderColor: '#FDBB30',
+              alignItems: 'center',
+            }}
+          >
+            <Text style={{ fontSize: 16, fontWeight: '800', color: '#17233C', marginBottom: 4 }}>
+              Organizer Check-In QR Code
+            </Text>
+            <Text style={{ fontSize: 12, color: '#4B5563', textAlign: 'center', marginBottom: 12 }}>
+              Print or display this QR code at your event. Attendees scan it in the QR tab to check in.
+            </Text>
+
+            <Image
+              source={{
+                uri: `https://qrserver.com{encodeURIComponent(
+                  `event:${activity.event_id}`
+                )}`,
+              }}
+              style={{ width: 200, height: 200, backgroundColor: '#FFFFFF', borderRadius: 8 }}
+            />
+
+            <Text style={{ marginTop: 10, fontSize: 13, fontWeight: '700', color: '#17233C' }}>
+              Manual Event Check-In ID: {activity.event_id}
+            </Text>
+
+            {Platform.OS === 'web' && (
+              <TouchableOpacity
+                style={{
+                  marginTop: 12,
+                  backgroundColor: '#17233C',
+                  paddingHorizontal: 16,
+                  paddingVertical: 10,
+                  borderRadius: 8,
+                }}
+                onPress={() => window.print()}
+              >
+                <Text style={{ color: '#FDBB30', fontWeight: '700', fontSize: 13 }}>
+                  Print Check-In QR Poster
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
 
         <TouchableOpacity
           style={[
