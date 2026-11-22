@@ -1,6 +1,6 @@
 // npx expo install expo-camera
-// Add imports, after install remove comment from line 1, 139 to the end
-/* import React, { useState } from 'react';
+// Add imports
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -136,7 +136,7 @@ function QRScanner() {
           </Pressable>
 
           {/* Fallback manual event ID entry (helpful on desktop/web) */}
-          /*<View style={styles.manualBox}>
+          <View style={styles.manualBox}>
             <Text style={styles.manualLabel}>Or enter Event ID manually:</Text>
             <View style={styles.manualRow}>
               <TextInput
@@ -339,4 +339,3 @@ const styles = StyleSheet.create({
 });
 
 export default QRScanner;
-*/

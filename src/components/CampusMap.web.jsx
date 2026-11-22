@@ -1,9 +1,38 @@
 // npm install leaflet react-leaflet
-import React from 'react';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
+import React, { useEffect, useState } from 'react';
 
 export default function CampusMap({ buildings = [], stops = [], activeLayer = 'all' }) {
+  const [LeafletModules, setLeafletModules] = useState(null);
+
+  useEffect(() => {
+    // Only load Leaflet in the browser to avoid "window is not defined" during static rendering
+    if (typeof window === 'undefined') return;
+
+    Promise.all([import('react-leaflet'), import('leaflet')]).then(([rl, L]) => {
+      // Point default marker icons to unpkg CDN so Metro doesn't fail on local CSS image URLs
+      const Leaflet = L.default || L;
+      delete Leaflet.Icon.Default.prototype._getIconUrl;
+      Leaflet.Icon.Default.mergeOptions({
+        iconRetinaUrl: 'https://unpkg.com',
+        iconUrl: 'https://unpkg.com',
+        shadowUrl: 'https://unpkg.com',
+      });
+
+      setLeafletModules({
+        MapContainer: rl.MapContainer,
+        TileLayer: rl.TileLayer,
+        Marker: rl.Marker,
+        Popup: rl.Popup,
+      });
+    });
+  }, []);
+
+  if (!LeafletModules) {
+    return <div style={{ height: '100%', width: '100%', backgroundColor: '#e5e7eb' }} />;
+  }
+
+  const { MapContainer, TileLayer, Marker, Popup } = LeafletModules;
+
   return (
     <div style={{ height: '100%', width: '100%' }}>
       <MapContainer center={[34.0381, -84.5827]} zoom={15} style={{ height: '100%', width: '100%' }}>

@@ -97,7 +97,7 @@ function DashboardPageScreen() {
 
   if (loading) {
     return (
-      <View style={styles.loaderContainer}>
+      <View style={styles.loader}>
         <ActivityIndicator size="large" color="#FDBB30" />
       </View>
     );

@@ -122,7 +122,7 @@ function StudentProfileScreen() {
     : 'KSU Student';
 
   const initials = profile
-    ? `${profile.first_name?. || ''}${profile.last_name?. || ''}`.toUpperCase()
+    ? `${profile.first_name?.[0] || ''}${profile.last_name?.[0] || ''}`.toUpperCase()
     : 'KS';
 
   // Calculate simple engagement points from RSVPs and Memberships

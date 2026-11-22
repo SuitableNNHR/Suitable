@@ -177,7 +177,7 @@ function OrganizationsScreen() {
         ) : (
           filteredOrgs.map((org) => {
             const isMember = myOrgIds.includes(org.organization_id);
-            const memberCount = org.memberships?.?.count ?? 0;
+            const memberCount = org?.memberships?.count ?? 0;
 
             return (
               <TouchableOpacity
