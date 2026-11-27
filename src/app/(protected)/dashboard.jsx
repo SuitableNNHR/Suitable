@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import AppHeader from '../../components/AppHeader';
 import BottomNavigation from '../../components/BottomNavigation';
 import { supabase } from '../../lib/supabase';
 
@@ -182,7 +183,9 @@ export default function DashboardPageScreen() {
         title="Suitable Dashboard"
         subtitle={
           profile
-            ? `${profile.first_name} ${profile.last_name} • ${profile.role.toUpperCase()}`
+            ? `${profile.first_name || ''} ${profile.last_name || ''} • ${(
+                profile.role || 'Student'
+              ).toUpperCase()}`
             : 'KSU Campus Companion'
         }
         showBack={false}
@@ -266,7 +269,7 @@ export default function DashboardPageScreen() {
                 style={styles.listRow}
                 onPress={() =>
                   router.push({
-                    pathname: '/activity-details',
+                    pathname: '/activitydetails',
                     params: { id: ev.event_id },
                   })
                 }

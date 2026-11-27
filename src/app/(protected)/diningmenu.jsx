@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import AppHeader from '../../components/AppHeader';
 import BottomNavigation from '../../components/BottomNavigation';
 import { supabase } from '../../lib/supabase';
 
@@ -61,14 +62,18 @@ function DiningMenuScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      {/* Header */}
+      {/* Header }
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </TouchableOpacity>
         <Text style={styles.title}>Campus Dining Menus</Text>
         <View style={{ width: 24 }} />
-      </View>
+      </View> */}
+      <AppHeader
+        title="Campus Dining Menus"
+        subtitle="The Commons & Stingers"
+      />
 
       {/* Dining Hall Selector (Kennesaw The Commons / Marietta Stingers) */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hallTabs}>

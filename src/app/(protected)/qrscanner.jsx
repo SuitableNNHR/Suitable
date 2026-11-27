@@ -1,4 +1,5 @@
 // npx expo install expo-camera
+// npx expo install react-native-qrcode-svg react-native-svg
 // Add imports
 import React, { useState } from 'react';
 import {
@@ -13,6 +14,7 @@ import {
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
+import AppHeader from '../../components/AppHeader';
 import BottomNavigation from '../../components/BottomNavigation';
 import { supabase } from '../../lib/supabase';
 
@@ -121,9 +123,10 @@ function QRScanner() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Event QR Check-In</Text>
-      </View>
+      <AppHeader
+        title="Event QR Check-In"
+        subtitle="Scan Event Attendance Code"
+      />
 
       {!permission.granted ? (
         <View style={styles.permissionBox}>

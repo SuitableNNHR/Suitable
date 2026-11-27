@@ -1,3 +1,4 @@
+// npx expo install react-native-screens react-native-safe-area-context
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Redirect, Slot } from 'expo-router';
@@ -6,6 +7,7 @@ import { supabase } from '../../lib/supabase';
 export default function ProtectedLayout() {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState(null);
+  //const segments = useSegments();
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {

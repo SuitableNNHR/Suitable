@@ -11,6 +11,7 @@ import {
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import BottomNavigation from '../../components/BottomNavigation';
+import AppHeader from '../../components/AppHeader';
 import { supabase } from '../../lib/supabase';
 
 function BusRouteScreen() {
@@ -64,14 +65,19 @@ function BusRouteScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      {/* Header */}
+      {/* Header }
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </TouchableOpacity>
         <Text style={styles.title}>Big Owl Bus Routes</Text>
         <View style={{ width: 24 }} />
-      </View>
+      </View> */ }
+
+      <AppHeader
+        title="Big Owl Bus Routes"
+        subtitle="Kennesaw & Marietta Shuttles"
+      />
 
       {/* Route Selector */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.routeTabs}>

@@ -51,10 +51,11 @@ export default function EventFormScreen() {
       return;
     }
 
-    let orgOptions = [];
+    let orgOptions = [{ organization_id: null, name: 'Independent / Student Event (No Club)' }];
     if (userRow.role === 'admin') {
       const { data } = await supabase.from('organizations').select('organization_id, name').order('name');
-      orgOptions = data || [];
+      // orgOptions = data || []; original
+      orgOptions = [...orgOptions, ...(data || [])];
     } else {
       const { data } = await supabase
         .from('memberships')
@@ -62,17 +63,20 @@ export default function EventFormScreen() {
         .eq('user_id', userRow.user_id)
         .eq('status', 'approved')
         .neq('position', 'Member');
-      orgOptions = (data || []).map((m) => m.organizations).filter(Boolean);
+      //orgOptions = (data || []).map((m) => m.organizations).filter(Boolean); original
+      const officerOrgs = (data || []).map((m) => m.organizations).filter(Boolean);
+      orgOptions = [...orgOptions, ...officerOrgs];
     }
 
     if (orgOptions.length === 0) {
-      notify('Only Admins or Organization Officers can create/edit events.');
+      notify('Only Admins, Organization Officers, or Event Creators can create/edit events.');
       router.back();
       return;
     }
 
     setAllowedOrgs(orgOptions);
-    setOrganizationId(orgOptions.organization_id);
+    //setOrganizationId(orgOptions.organization_id); original
+    setOrganizationId(orgId ? Number(orgId) : orgOptions.organization_id);
 
     if (isEditing) {
       const { data: ev } = await supabase
@@ -101,7 +105,8 @@ export default function EventFormScreen() {
 
     setSaving(true);
     const payload = {
-      organization_id: organizationId,
+      organization_id: organizationId || null,
+      created_by_user_id: currentUserId,
       event_name: eventName.trim(),
       description: description.trim(),
       event_date: eventDate.trim(),
@@ -109,7 +114,7 @@ export default function EventFormScreen() {
       location: location.trim(),
     };
 
-    const { error } = isEditing
+    /*const { error } = isEditing
       ? await supabase.from('events').update(payload).eq('event_id', Number(id))
       : await supabase.from('events').insert(payload);
 
@@ -118,7 +123,23 @@ export default function EventFormScreen() {
     if (error) return notify(error.message);
 
     notify(isEditing ? 'Event updated!' : 'Event created!');
-    router.replace('/activity');
+    router.replace('/activity'); original*/
+
+    if (isEditing) {
+      const { error } = await supabase.from('events').update(payload).eq('event_id', Number(id));
+      if (error) return notify(error.message);
+      notify('Event updated!');
+      router.replace({ pathname: '/activitydetails', params: { id: Number(id) } });
+    } else {
+      const { data: created, error } = await supabase
+        .from('events')
+        .insert(payload)
+        .select('event_id')
+        .single();
+      if (error) return notify(error.message);
+      notify('Event created! Your check-in QR code is ready.');
+      router.replace({ pathname: '/activitydetails', params: { id: created.event_id } });
+    }
   };
 
   if (loading) {

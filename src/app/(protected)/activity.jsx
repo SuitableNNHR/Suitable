@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Image,
   Platform,
   Pressable,
   SafeAreaView,
@@ -108,6 +109,18 @@ function ActivitiesScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <AppHeader
+        title="Campus Activities"
+        subtitle="Events & Student Gatherings"
+        rightElement={
+          <TouchableOpacity
+            style={{ backgroundColor: '#FDBB30', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 }}
+            onPress={() => router.push('/eventform')}
+          >
+            <Text style={{ color: '#17233C', fontWeight: '800', fontSize: 12 }}>+ Create Event</Text>
+          </TouchableOpacity>
+        }
+      />
       <View style={styles.container}>
         <TextInput
           placeholder="Search Activities or Organizations..."

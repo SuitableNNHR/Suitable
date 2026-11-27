@@ -168,7 +168,7 @@ export default function AdminConsoleScreen() {
 
           <Text style={styles.label}>Position Title:</Text>
           <View style={styles.presetRow}>
-            {['President', 'Vice President', 'Secretary', 'Treasurer'].map((roleName) => (
+            {['President', 'Vice President', 'Secretary', 'Treasurer', 'Advisor'].map((roleName) => (
               <Pressable
                 key={roleName}
                 style={[styles.chip, positionTitle === roleName && styles.activeChip]}

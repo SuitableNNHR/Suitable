@@ -1,8 +1,11 @@
 // Add imports
+// qr code: npx expo install react-native-qrcode-svg react-native-svg
 import React, { useEffect, useState } from 'react';
+import QRCode from 'react-native-qrcode-svg';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Platform,
   SafeAreaView,
   ScrollView,
@@ -12,6 +15,7 @@ import {
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import AppHeader from '../../components/AppHeader';
 import { supabase } from '../../lib/supabase';
 import BottomNavigation from '../../components/BottomNavigation';
 
@@ -21,7 +25,7 @@ function ActivityDetailsScreen() {
   const [activity, setActivity] = useState(null);
   const [isRegistered, setIsRegistered] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const canManageEvent = ...;
+  const canManageEvent = true;
 
   const showMessage = (title, message) => {
     if (Platform.OS === 'web') {
@@ -30,12 +34,6 @@ function ActivityDetailsScreen() {
       Alert.alert(title, message);
     }
   };
-
-  useEffect(() => {
-    if (id) {
-      loadActivity();
-    }
-  }, [id]);
 
   const loadActivity = async () => {
     setLoading(true);
@@ -81,8 +79,32 @@ function ActivityDetailsScreen() {
       }
     }
 
+    const isCreator = userRow?.user_id && eventData.created_by_user_id === userRow.user_id;
+    const isAdmin = userRow?.role === 'admin';
+    let isOrgOfficer = false;
+
+    if (eventData.organization_id && userRow?.user_id) {
+      const { data: officerRow } = await supabase
+        .from('memberships')
+        .select('membership_id')
+        .eq('user_id', userRow.user_id)
+        .eq('organization_id', eventData.organization_id)
+        .eq('status', 'approved')
+        .neq('position', 'Member')
+        .maybeSingle();
+      isOrgOfficer = Boolean(officerRow);
+    }
+
+    const canManageEvent = isAdmin || isOrgOfficer || isCreator;
+
     setLoading(false);
   };
+
+  useEffect(() => {
+    if (id) {
+      loadActivity();
+    }
+  }, [id]);
 
   const registerForEvent = async () => {
     if (!activity || submitting) return;
@@ -174,7 +196,7 @@ function ActivityDetailsScreen() {
             <TouchableOpacity
               style={{ backgroundColor: '#FDBB30', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 }}
               onPress={() =>
-                router.push({ pathname: '/event-form', params: { id: activity.event_id } })
+                router.push({ pathname: '/eventform', params: { id: activity.event_id } })
               }
             >
               <Text style={{ color: '#17233C', fontWeight: '800', fontSize: 12 }}>Edit Event</Text>
@@ -220,6 +242,7 @@ function ActivityDetailsScreen() {
           </>
         ) : null}
 
+        {/* Organizer Check-In QR Code Card (Visible to Creator, Officers & Admins) */}
         {canManageEvent && (
           <View
             style={{
@@ -239,14 +262,22 @@ function ActivityDetailsScreen() {
               Print or display this QR code at your event. Attendees scan it in the QR tab to check in.
             </Text>
 
-            <Image
-              source={{
-                uri: `https://qrserver.com{encodeURIComponent(
-                  `event:${activity.event_id}`
-                )}`,
+            <View
+              style={{
+                padding: 12,
+                backgroundColor: '#FFFFFF',
+                borderRadius: 8,
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
-              style={{ width: 200, height: 200, backgroundColor: '#FFFFFF', borderRadius: 8 }}
-            />
+            >
+              <QRCode
+                value={`event:${activity.event_id}`}
+                size={176}
+                color="#17233C"
+                backgroundColor="#FFFFFF"
+              />
+            </View>
 
             <Text style={{ marginTop: 10, fontSize: 13, fontWeight: '700', color: '#17233C' }}>
               Manual Event Check-In ID: {activity.event_id}

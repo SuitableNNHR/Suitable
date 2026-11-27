@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import AppHeader from '../../components/AppHeader';
 import BottomNavigation from '../../components/BottomNavigation';
 import { supabase } from '../../lib/supabase';
 
@@ -99,14 +100,17 @@ function NotificationsScreen() {
   return (
     <SafeAreaView style={styles.screen}>
       {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Notifications</Text>
-        {notifications.some((n) => !n.is_read) ? (
-          <TouchableOpacity onPress={markAllAsRead}>
-            <Text style={styles.markAllText}>Mark all read</Text>
-          </TouchableOpacity>
-        ) : null}
-      </View>
+      <AppHeader
+        title="Notifications"
+        subtitle="Campus Updates & Alerts"
+        rightElement={
+          notifications.some((n) => !n.is_read) ? (
+            <TouchableOpacity onPress={markAllAsRead}>
+              <Text style={{ color: '#FDBB30', fontWeight: '700', fontSize: 12 }}>Mark Read</Text>
+            </TouchableOpacity>
+          ) : null
+        }
+      />
 
       {/* Filter Tabs */}
       <View style={styles.tabs}>

@@ -12,6 +12,7 @@ import {
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import CampusMap from '../../components/CampusMap';
+import AppHeader from '../../components/AppHeader';
 import BottomNavigation from '../../components/BottomNavigation';
 import { supabase } from '../../lib/supabase';
 
@@ -85,14 +86,18 @@ function CampusMapScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      {/* Header */}
+      {/* Header }
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </TouchableOpacity>
         <Text style={styles.title}>Campus Map & Buildings</Text>
         <View style={{ width: 24 }} />
-      </View>
+      </View> */}
+      <AppHeader
+        title="Campus Map & Buildings"
+        subtitle="Kennesaw & Marietta Campuses"
+      />
 
       {/* Campus Switcher */}
       <View style={styles.tabs}>
