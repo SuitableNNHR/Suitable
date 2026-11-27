@@ -1,11 +1,12 @@
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import text
 
+from app.schemas.event import EventResponse
 from app.database.connection import engine
 
 router = APIRouter(prefix="/events", tags=["Events"])
 
-@router.get("/")
+@router.get("/", response_model=list[EventResponse])
 def get_events(
     organization_id: int | None = None,
     event_date: str | None = None,
@@ -54,7 +55,7 @@ def get_events(
             detail="Unable to retrieve events.",
         ) from error
 
-@router.get("/{event_id}")
+@router.get("/{event_id}", response_model=EventResponse)
 def get_event(event_id: int):
     try:
         with engine.connect() as connection:

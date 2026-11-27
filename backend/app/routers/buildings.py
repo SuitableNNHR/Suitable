@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import text
 
 from app.database.connection import engine
+from app.schemas.building import BuildingResponse
 
 router = APIRouter(
     prefix="/buildings",
@@ -9,7 +10,7 @@ router = APIRouter(
 )
 
 
-@router.get("/")
+@router.get("/", response_model=list[BuildingResponse])
 def get_buildings():
     try:
         with engine.connect() as connection:
@@ -42,7 +43,7 @@ def get_buildings():
         ) from error
 
 
-@router.get("/{building_id}")
+@router.get("/{building_id}", response_model=BuildingResponse)
 def get_building(building_id: int):
     try:
         with engine.connect() as connection:

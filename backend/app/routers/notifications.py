@@ -1,7 +1,12 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy import text
 
 from app.database.connection import engine
+from app.schemas.notification import NotificationResponse
+from app.security.auth import (
+    get_current_user,
+    AuthenticatedUser,
+)
 
 router = APIRouter(
     prefix="/notifications",
@@ -9,10 +14,10 @@ router = APIRouter(
 )
 
 
-@router.get("/")
+@router.get("/", response_model=list[NotificationResponse])
 def get_notifications(
-    user_id: int,
     is_read: bool | None = None,
+    user: AuthenticatedUser = Depends(get_current_user),
 ):
     try:
         with engine.connect() as connection:
@@ -35,7 +40,7 @@ def get_notifications(
                     ORDER BY created_at DESC
                 """),
                 {
-                    "user_id": user_id,
+                    "user_id": user.user_id,
                     "is_read": is_read,
                 },
             )
@@ -53,8 +58,14 @@ def get_notifications(
         ) from error
 
 
-@router.get("/{notification_id}")
-def get_notification(notification_id: int):
+@router.get(
+    "/{notification_id}",
+    response_model=NotificationResponse,
+)
+def get_notification(
+    notification_id: int,
+    user: AuthenticatedUser = Depends(get_current_user),
+):
     try:
         with engine.connect() as connection:
             result = connection.execute(
@@ -69,8 +80,12 @@ def get_notification(notification_id: int):
                         created_at
                     FROM notifications
                     WHERE notification_id = :notification_id
+                      AND user_id = :user_id
                 """),
-                {"notification_id": notification_id},
+                {
+                    "notification_id": notification_id,
+                    "user_id": user.user_id,
+                },
             )
 
             notification = result.mappings().first()
@@ -93,8 +108,14 @@ def get_notification(notification_id: int):
         ) from error
 
 
-@router.patch("/{notification_id}/read")
-def mark_notification_as_read(notification_id: int):
+@router.patch(
+    "/{notification_id}/read",
+    response_model=NotificationResponse,
+)
+def mark_notification_as_read(
+    notification_id: int,
+    user: AuthenticatedUser = Depends(get_current_user),
+):
     try:
         with engine.begin() as connection:
             result = connection.execute(
@@ -102,6 +123,7 @@ def mark_notification_as_read(notification_id: int):
                     UPDATE notifications
                     SET is_read = TRUE
                     WHERE notification_id = :notification_id
+                      AND user_id = :user_id
                     RETURNING
                         notification_id,
                         user_id,
@@ -111,7 +133,10 @@ def mark_notification_as_read(notification_id: int):
                         is_read,
                         created_at
                 """),
-                {"notification_id": notification_id},
+                {
+                    "notification_id": notification_id,
+                    "user_id": user.user_id,
+                },
             )
 
             notification = result.mappings().first()

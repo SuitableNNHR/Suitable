@@ -1,8 +1,8 @@
-
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import text
 
 from app.database.connection import engine
+from app.schemas.organization import OrganizationResponse
 
 router = APIRouter(
     prefix="/organizations",
@@ -10,7 +10,7 @@ router = APIRouter(
 )
 
 
-@router.get("/")
+@router.get("/", response_model=list[OrganizationResponse])
 def get_organizations():
     try:
         with engine.connect() as connection:
@@ -40,7 +40,7 @@ def get_organizations():
         ) from error
 
 
-@router.get("/{organization_id}")
+@router.get("/{organization_id}", response_model=OrganizationResponse)
 def get_organization(organization_id: int):
     try:
         with engine.connect() as connection:
