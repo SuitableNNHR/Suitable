@@ -1,0 +1,65 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suitable | Organization Profile</title>
+    <link rel="stylesheet" href="project.css">
+</head>
+
+<body class="dashboard-page">
+
+    <header class="navbar">
+        <a href="index.html" class="brand">
+            <span class="brand-icon">S</span>
+            Suitable
+        </a>
+
+        <nav class="navigation">
+            <a href="organizations.html">Back to Organizations</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="dashboard-welcome">
+            <h1>Organization Profile</h1>
+            <p>Kennesaw State University</p>
+        </section>
+
+        <p id="orgProfileMessage" role="status">
+            Loading organization...
+        </p>
+
+        <section id="orgProfileContent" hidden>
+
+            <div class="student-profile-card">
+                <div id="orgAvatar" class="profile-avatar"></div>
+
+                <h2 id="orgName"></h2>
+                <p id="orgDescription"></p>
+                <p id="orgContact"></p>
+                <p id="membershipStatus"></p>
+            </div>
+
+            <h2>Upcoming Events</h2>
+
+            <div id="orgEvents"></div>
+
+            <div class="profile-menu">
+                <a href="activities.html">Explore Campus Activities</a>
+                <a href="organizations.html">Back to Organizations</a>
+            </div>
+
+        </section>
+    </main>
+
+    <footer>
+        © 2026 SP-30 Red | Suitable Companion App
+    </footer>
+
+    <script type="module" src="organization-profile.js"></script>
+
+<script src="bottom-navigation.js" defer></script>
+</body>
+</html>

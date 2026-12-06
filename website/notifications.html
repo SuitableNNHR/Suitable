@@ -1,0 +1,62 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suitable | Notifications</title>
+    <link rel="stylesheet" href="project.css">
+</head>
+
+<body class="dashboard-page">
+
+    <header class="navbar">
+        <a href="dashboard.html" class="brand">
+            <span class="brand-icon">S</span>
+            Suitable
+        </a>
+
+        <nav class="navigation">
+            <a href="dashboard.html">Dashboard</a>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="dashboard-welcome">
+            <h1>Notifications</h1>
+            <p>Campus Updates & Alerts</p>
+        </section>
+
+        <div class="notification-toolbar">
+
+            <div class="notification-tabs">
+                <button data-filter="All" class="selected">All</button>
+                <button data-filter="Unread">Unread</button>
+                <button data-filter="Announcements">Announcements</button>
+                <button data-filter="Activities">Activities</button>
+            </div>
+
+            <button id="markAllRead" disabled>
+                Mark All as Read
+            </button>
+
+        </div>
+
+        <p id="notificationMessage" role="status">
+            Loading notifications...
+        </p>
+
+        <div id="notificationList"></div>
+
+    </main>
+
+    <footer>
+        © 2026 SP-30 Red | Suitable Companion App
+    </footer>
+
+    <script type="module" src="notifications.js"></script>
+    <script src="bottom-navigation.js" defer></script>
+
+</body>
+</html>
