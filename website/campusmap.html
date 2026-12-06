@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Suitable | Campus Map</title>
+
+    <link rel="stylesheet" href="project.css">
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+
+<body class="dashboard-page">
+
+    <header class="navbar">
+        <a href="index.html" class="brand">
+            <span class="brand-icon">S</span>
+            Suitable
+        </a>
+
+        <nav class="navigation">
+            <a href="dashboard.html">Back to Dashboard</a>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="dashboard-welcome">
+            <h1>Campus Map</h1>
+            <p>Explore Kennesaw State University campus buildings.</p>
+        </section>
+
+        <input type="search"
+               id="buildingSearch"
+               placeholder="Search campus buildings..."
+               aria-label="Search campus buildings">
+
+        <div id="campusMap"></div>
+
+        <h2>Campus Buildings</h2>
+
+        <p id="mapMessage" role="status"></p>
+
+        <div id="buildingList"></div>
+
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script type="module" src="campusmap.js"></script>
+
+<script src="bottom-navigation.js" defer></script>
+</body>
+</html>
