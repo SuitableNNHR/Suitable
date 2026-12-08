@@ -1,0 +1,52 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Suitable | Bus Routes</title>
+
+    <link rel="stylesheet" href="project.css">
+</head>
+
+<body class="dashboard-page">
+
+    <header class="navbar">
+
+        <a href="index.html" class="brand">
+            <span class="brand-icon">S</span>
+            Suitable
+        </a>
+
+        <nav class="navigation">
+            <a href="dashboard.html">Back to Dashboard</a>
+        </nav>
+
+    </header>
+
+    <main id="busContent" hidden>
+
+        <section class="dashboard-welcome">
+            <h1>Campus Bus Routes</h1>
+            <p>Explore KSU shuttle routes and transportation.</p>
+        </section>
+
+        <section class="dashboard-features">
+
+            <h2>Available Shuttle Routes</h2>
+
+            <div id="busRoutes"></div>
+
+            <p id="busMessage" role="status"></p>
+
+        </section>
+
+    </main>
+
+    <script type="module" src="bus.js"></script>
+
+<script src="bottom-navigation.js" defer></script>
+</body>
+</html>
